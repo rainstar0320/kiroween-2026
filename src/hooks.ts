@@ -67,3 +67,12 @@ export function useAnimatedNumber(target: number, ms = 220): number {
   }, [target, ms]);
   return v;
 }
+
+/** A callback whose identity never changes but always runs the latest closure (keeps React.memo children quiet). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function useStableCallback<A extends any[], R>(fn: (...args: A) => R): (...args: A) => R {
+  const ref = useRef(fn);
+  ref.current = fn;
+  const stable = useRef((...args: A) => ref.current(...args));
+  return stable.current;
+}

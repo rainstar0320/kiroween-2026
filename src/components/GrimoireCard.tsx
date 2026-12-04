@@ -41,7 +41,7 @@ export default function GrimoireCard({ num, title, right, children, className = 
       <Corner className="right-1 bottom-1" style={{ transform: 'scale(-1,-1)' }} />
       {title && compact && (
         <header className="relative flex flex-nowrap items-center justify-between gap-2 mb-4 px-4 min-w-0">
-          <h2 className="font-display text-sm tracking-wider uppercase truncate min-w-0">
+          <h2 className="font-display text-xs tracking-[0.14em] uppercase whitespace-nowrap min-w-0">
             <span className="gold-text font-bold">{num}</span>
             <span className="text-gold/60 mx-1.5">·</span>
             <span className="text-bone/90">{title}</span>

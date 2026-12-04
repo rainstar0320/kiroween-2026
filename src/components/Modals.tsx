@@ -17,7 +17,7 @@ function Shell({ onClose, children, accent, wide, closeLabel }: { onClose: () =>
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm fade-up" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 fade-up" onClick={onClose}>
       <div
         className={`grimoire relative w-full ${wide ? 'max-w-5xl p-5' : 'max-w-md p-7'} max-h-[96vh] overflow-y-auto overflow-x-hidden`}
         style={{ boxShadow: `inset 0 0 0 4px #0c0a10, inset 0 0 0 5px ${accent}99, 0 0 70px -15px ${accent}` }}

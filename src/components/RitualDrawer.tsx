@@ -54,8 +54,8 @@ export default function RitualDrawer({ d, t, onChange, onClose }: Props) {
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-[2px]" onClick={onClose}>
-      <aside className="drawer h-full w-full max-w-sm overflow-y-auto overflow-x-hidden p-3" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={r.title}>
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/60" onClick={onClose}>
+      <aside className="drawer h-full w-full max-w-[400px] overflow-y-auto overflow-x-hidden p-3" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={r.title}>
         <GrimoireCard num="☿" title={r.title} right={<button className="text-ash hover:text-bone" onClick={onClose} aria-label={d.a11y.close}><X className="h-4 w-4" /></button>} className="min-h-full" compact>
           <p className="text-xs text-ash mb-4">{r.hint}</p>
           <h3 className="font-display text-xs tracking-[0.2em] text-gold mb-2">{r.buy}</h3>

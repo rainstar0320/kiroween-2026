@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type MouseEvent } from 'react';
+import { memo, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { REGIME_COLOR, type Thresholds } from '../engine/strategy';
 import { BT_WINDOWS, runBacktest, type BtPoint, type BtWindow } from '../engine/backtest';
 import { useAnimatedNumber } from '../hooks';
@@ -21,7 +21,18 @@ const W = 760;
 const H = 280;
 const P = { l: 56, r: 14, t: 14, b: 38 };
 
-export default function Backtest({ d, budget, t, win: bw, setWin, onPick, replaying, onReplay, cursorDay }: Props) {
+/** Merge consecutive weeks with the same regime into one strip segment (~363 rects → ~35). */
+function regimeRuns(s: BtPoint[]) {
+  const runs: { start: number; end: number; regime: BtPoint['regime'] }[] = [];
+  s.forEach((p, i) => {
+    const last = runs[runs.length - 1];
+    if (last && last.regime === p.regime) last.end = i;
+    else runs.push({ start: i, end: i, regime: p.regime });
+  });
+  return runs;
+}
+
+function Backtest({ d, budget, t, win: bw, setWin, onPick, replaying, onReplay, cursorDay }: Props) {
   const res = useMemo(() => runBacktest(Math.max(budget, 1), t, bw), [budget, t, bw]);
   const aFixed = useAnimatedNumber(res.fixed.finalValue);
   const aQuant = useAnimatedNumber(res.quant.finalValue);
@@ -32,8 +43,17 @@ export default function Backtest({ d, budget, t, win: bw, setWin, onPick, replay
   const maxV = Math.max(...s.map((p) => Math.max(p.fixed, p.quant, p.invested))) * 1.05;
   const x = (i: number) => P.l + (i / (s.length - 1)) * (W - P.l - P.r);
   const y = (v: number) => H - P.b - (v / maxV) * (H - P.t - P.b);
-  const path = (k: 'fixed' | 'quant' | 'invested') => s.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[k]).toFixed(1)}`).join('');
-  const quantArea = `${path('quant')} L${x(s.length - 1)},${H - P.b} L${x(0)},${H - P.b} Z`;
+  // Heavy geometry is built once per result, not on every hover re-render.
+  const geo = useMemo(() => {
+    const path = (k: 'fixed' | 'quant' | 'invested') => s.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[k]).toFixed(1)}`).join('');
+    const q = path('quant');
+    return { fixed: path('fixed'), invested: path('invested'), quant: q, area: `${q} L${x(s.length - 1)},${H - P.b} L${x(0)},${H - P.b} Z`, runs: regimeRuns(s) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [res]);
+  const path = (k: 'fixed' | 'invested') => geo[k];
+  const quantD = geo.quant;
+  const quantArea = geo.area;
+  const runs = geo.runs;
 
   const ticks = 4;
   const years = s.reduce<{ i: number; y: number }[]>((acc, p, i) => {
@@ -120,13 +140,6 @@ export default function Backtest({ d, budget, t, win: bw, setWin, onPick, replay
               <stop offset="0%" stopColor="#E11D48" stopOpacity="0.28" />
               <stop offset="100%" stopColor="#E11D48" stopOpacity="0" />
             </linearGradient>
-            <filter id="lineGlow">
-              <feGaussianBlur stdDeviation="3" result="b" />
-              <feMerge>
-                <feMergeNode in="b" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
           </defs>
 
           {Array.from({ length: ticks + 1 }).map((_, i) => {
@@ -147,20 +160,25 @@ export default function Backtest({ d, budget, t, win: bw, setWin, onPick, replay
           ))}
 
           {/* regime strip */}
-          {s.map((p, i) => (
-            <rect key={i} x={x(i)} y={H - P.b + 4} width={(W - P.l - P.r) / s.length + 0.6} height="7" fill={REGIME_COLOR[p.regime]} opacity="0.75" />
-          ))}
+          {runs.map((r) => {
+            const step = (W - P.l - P.r) / s.length;
+            return <rect key={r.start} x={x(r.start)} y={H - P.b + 4} width={(r.end - r.start + 1) * step + 0.6} height="7" fill={REGIME_COLOR[r.regime]} opacity="0.75" />;
+          })}
 
           {cursorI >= 0 && (
             <g>
-              <line x1={x(cursorI)} x2={x(cursorI)} y1={P.t} y2={H - P.b} stroke="var(--regime)" strokeWidth="2" style={{ filter: 'drop-shadow(0 0 6px var(--regime))' }} />
+              <line x1={x(cursorI)} x2={x(cursorI)} y1={P.t} y2={H - P.b} stroke="var(--regime)" strokeOpacity="0.25" strokeWidth="8" />
+              <line x1={x(cursorI)} x2={x(cursorI)} y1={P.t} y2={H - P.b} stroke="var(--regime)" strokeWidth="2" />
               <circle cx={x(cursorI)} cy={y(s[cursorI].quant)} r="6" fill="var(--regime)" stroke="#F3F0E6" strokeWidth="1.5" />
             </g>
           )}
           <path d={path('invested')} fill="none" stroke="#F59E0B" strokeOpacity="0.5" strokeDasharray="4 4" strokeWidth="1.2" />
           <path d={quantArea} fill="url(#qArea)" />
           <path d={path('fixed')} fill="none" stroke="#9A95A8" strokeWidth="1.8" />
-          <path d={path('quant')} fill="none" stroke="#E11D48" strokeWidth="2.2" filter="url(#lineGlow)" />
+          {/* zero-filter glow: wide faint stroke + mid stroke + crisp line */}
+          <path d={quantD} fill="none" stroke="#E11D48" strokeOpacity="0.16" strokeWidth="9" strokeLinejoin="round" strokeLinecap="round" />
+          <path d={quantD} fill="none" stroke="#FB7185" strokeOpacity="0.35" strokeWidth="4.5" strokeLinejoin="round" strokeLinecap="round" />
+          <path d={quantD} fill="none" stroke="#E11D48" strokeWidth="2.2" strokeLinejoin="round" />
 
           {h && hover !== null && (
             <g>
@@ -232,3 +250,5 @@ export default function Backtest({ d, budget, t, win: bw, setWin, onPick, replay
     </GrimoireCard>
   );
 }
+
+export default memo(Backtest);

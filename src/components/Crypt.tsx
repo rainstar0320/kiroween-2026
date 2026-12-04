@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import { Download, Upload, RotateCcw, Trash2, Plus, Skull, Link2 } from 'lucide-react';
 import { ASSET, FEE_RATE, sellableQty, snapLot, type Regime } from '../engine/strategy';
 import { fromCsv, position, toCsv, uid, type Side, type Trade } from '../engine/portfolio';
@@ -21,7 +21,9 @@ interface Props {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-export default function Crypt({ d, price, regime, trades, setTrades, onResetDemo, floor, reserve }: Props) {
+export default memo(Crypt);
+
+function Crypt({ d, price, regime, trades, setTrades, onResetDemo, floor, reserve }: Props) {
   const pos = position(trades);
   const sellable = sellableQty(pos.holdings, pos.peak, floor);
   const value = pos.holdings * price;

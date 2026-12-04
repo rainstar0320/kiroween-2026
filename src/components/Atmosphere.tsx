@@ -1,33 +1,35 @@
 import { useMemo, type CSSProperties } from 'react';
 
-const EMBERS = 32;
+const EMBERS = 14;
 
 function rand(seed: number) {
   const x = Math.sin(seed * 9301 + 49297) * 233280;
   return x - Math.floor(x);
 }
 
-/** Full-screen living atmosphere: drifting fog layers and regime-colored embers. */
+/**
+ * Fixed full-screen atmosphere: backdrop glow, 2 fog layers, 14 embers.
+ * GPU-cheap: no blur, no blend modes, motion is translate3d/opacity only,
+ * and `contain: strict` keeps it out of the page's layout and paint.
+ */
 export default function Atmosphere() {
   const embers = useMemo(
     () =>
       Array.from({ length: EMBERS }, (_, i) => ({
-        left: rand(i + 1) * 100,
-        size: 2.5 + rand(i + 50) * 4.5,
-        dur: 9 + rand(i + 100) * 12,
-        delay: -rand(i + 150) * 25,
+        left: 4 + rand(i + 1) * 92,
+        size: 6 + rand(i + 50) * 6,
+        dur: 10 + rand(i + 100) * 10,
+        delay: -rand(i + 150) * 20,
         sway: (rand(i + 200) - 0.5) * 120,
       })),
     [],
   );
   return (
-    <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden>
+    <div className="atmosphere pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden>
+      <div className="backdrop" />
       <div className="fog-tint" />
       <div className="fog" />
       <div className="fog f2" />
-      <div className="fog f3" />
-      <div className="fog-side" />
-      <div className="fog-side right" />
       {embers.map((e, i) => (
         <span
           key={i}
@@ -46,32 +48,6 @@ export default function Atmosphere() {
       ))}
       {/* edge vignette */}
       <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse 85% 75% at 50% 45%, transparent 60%, rgba(0,0,0,0.65))' }} />
-    </div>
-  );
-}
-
-/** A few embers drifting OVER the cards, so motion is visible everywhere. */
-export function ForegroundEmbers() {
-  const list = useMemo(
-    () =>
-      Array.from({ length: 12 }, (_, i) => ({
-        left: rand(i + 400) * 100,
-        size: 2 + rand(i + 450) * 3,
-        dur: 12 + rand(i + 500) * 10,
-        delay: -rand(i + 550) * 20,
-        sway: (rand(i + 600) - 0.5) * 160,
-      })),
-    [],
-  );
-  return (
-    <div className="pointer-events-none fixed inset-0 z-20 overflow-hidden mix-blend-screen opacity-70" aria-hidden>
-      {list.map((e, i) => (
-        <span
-          key={i}
-          className="ember"
-          style={{ left: `${e.left}%`, width: e.size, height: e.size, animationDuration: `${e.dur}s`, animationDelay: `${e.delay}s`, '--sway': `${e.sway}px` } as CSSProperties}
-        />
-      ))}
     </div>
   );
 }

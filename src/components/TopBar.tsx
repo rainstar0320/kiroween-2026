@@ -39,7 +39,7 @@ function Seg<T extends string>({ value, options, onChange, sfx }: { value: T; op
 
 export default function TopBar({ d, lang, setLang, mode, setMode, sfx, setSfx, wind, setWind, touring, onTour }: Props) {
   return (
-    <header className="sticky top-0 z-30 border-b border-gold/30 bg-obsidian/80 backdrop-blur shadow-[0_8px_30px_-12px_var(--regime)]">
+    <header className="sticky top-0 z-30 border-b border-gold/30 bg-obsidian/95 shadow-[0_8px_30px_-12px_var(--regime)]">
       <div className="mx-auto max-w-7xl px-3 lg:px-4 py-2.5 lg:py-3 flex flex-wrap md:flex-nowrap items-center gap-2 xl:gap-3">
         <div className="flex items-end gap-2 xl:gap-2.5 mr-auto min-w-0">
           <Candle height={22} className="hidden xl:block -mb-1" />

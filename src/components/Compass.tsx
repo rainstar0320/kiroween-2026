@@ -56,7 +56,7 @@ function Bat({ r, phase, scale = 1 }: { r: number; phase: number; scale?: number
     <g style={{ animationDelay: `${-phase}s` }} className="bat">
       <g transform={`translate(${C} ${C - r}) scale(${scale})`}>
         <g className="bat-wing">
-          <path d="M0 0 C -3 -4 -8 -5 -14 -2 C -11 -1 -10 1 -9 3 C -7 1 -5 1 -4 3 C -3 1 -1 1 0 2 C 1 1 3 1 4 3 C 5 1 7 1 9 3 C 10 1 11 -1 14 -2 C 8 -5 3 -4 0 0 Z" fill="#1a0a10" stroke="#FB7185" strokeOpacity="0.95" strokeWidth="0.8" style={{ filter: 'drop-shadow(0 0 3px #E11D48)' }} />
+          <path d="M0 0 C -3 -4 -8 -5 -14 -2 C -11 -1 -10 1 -9 3 C -7 1 -5 1 -4 3 C -3 1 -1 1 0 2 C 1 1 3 1 4 3 C 5 1 7 1 9 3 C 10 1 11 -1 14 -2 C 8 -5 3 -4 0 0 Z" fill="#1a0a10" stroke="#FB7185" strokeOpacity="0.95" strokeWidth="1.1" strokeLinejoin="round" />
         </g>
       </g>
     </g>
@@ -101,13 +101,6 @@ export default function Compass({ ahr, mvrv, regime, t, ahrLabel }: Omit<Props, 
           <stop offset="0%" stopColor="#F6E3A8" />
           <stop offset="100%" stopColor="#8A6A24" />
         </linearGradient>
-        <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="4" result="b" />
-          <feMerge>
-            <feMergeNode in="b" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
         <clipPath id="moonClip">
           <circle cx={C} cy={C} r="62" />
         </clipPath>
@@ -156,9 +149,9 @@ export default function Compass({ ahr, mvrv, regime, t, ahrLabel }: Omit<Props, 
 
       {/* Corona + moon */}
       <circle cx={C} cy={C} r="84" fill="url(#coronaGrad)" className="corona" />
-      <g filter="url(#glow)">
-        <circle cx={C} cy={C} r="62" fill="url(#moonGrad)" />
-      </g>
+      {/* zero-filter halo: a wide faint ring under the moon */}
+      <circle cx={C} cy={C} r="66" fill="none" style={{ stroke: accent }} strokeOpacity="0.28" strokeWidth="8" />
+      <circle cx={C} cy={C} r="62" fill="url(#moonGrad)" />
       <g clipPath="url(#moonClip)">
         <circle cx={C + 14} cy={C - 10} r="10" fill="#000" fillOpacity="0.16" />
         <circle cx={C - 20} cy={C + 16} r="14" fill="#000" fillOpacity="0.14" />
@@ -180,7 +173,9 @@ export default function Compass({ ahr, mvrv, regime, t, ahrLabel }: Omit<Props, 
       </g>
 
       {/* Ornate AHR needle */}
-      <g className="needle" style={{ transform: `rotate(${aAng}deg)` }} filter="url(#glow)">
+      <g className="needle" style={{ transform: `rotate(${aAng}deg)` }}>
+        {/* glow = wide faint stroke under the crisp blade */}
+        <path d={`M ${C} ${C - 132} L ${C + 4} ${C - 112} L ${C + 1.6} ${C - 30} L ${C - 1.6} ${C - 30} L ${C - 4} ${C - 112} Z`} fill="none" style={{ stroke: accent }} strokeOpacity="0.35" strokeWidth="5" strokeLinejoin="round" />
         <path d={`M ${C} ${C - 132} L ${C + 4} ${C - 112} L ${C + 1.6} ${C - 30} L ${C - 1.6} ${C - 30} L ${C - 4} ${C - 112} Z`} fill="url(#goldLine)" />
         <path d={`M ${C} ${C - 124} l 3 10 l -3 4 l -3 -4 z`} style={{ fill: accent }} />
         <circle cx={C} cy={C - 66} r="3.2" fill="none" stroke="#F6E3A8" strokeWidth="1" />
@@ -190,17 +185,21 @@ export default function Compass({ ahr, mvrv, regime, t, ahrLabel }: Omit<Props, 
       <circle cx={C} cy={C} r="2.5" style={{ fill: accent }} />
 
       {chained && (
-        <g stroke="#F59E0B" strokeWidth="3" fill="none" filter="url(#glow)">
-          {Array.from({ length: 11 }).map((_, i) => {
-            const x = 80 + i * 16;
-            return <ellipse key={'a' + i} cx={x} cy={x} rx="9" ry="4.5" transform={`rotate(45 ${x} ${x})`} stroke={i % 2 ? '#FDBA74' : '#B45309'} />;
-          })}
-          {Array.from({ length: 11 }).map((_, i) => {
-            const x = 240 - i * 16;
-            const y = 80 + i * 16;
-            return <ellipse key={'b' + i} cx={x} cy={y} rx="9" ry="4.5" transform={`rotate(-45 ${x} ${y})`} stroke={i % 2 ? '#FDBA74' : '#B45309'} />;
-          })}
-        </g>
+        <>
+          {/* glow pass (wide, faint) then crisp links — no SVG filter */}
+          <path d="M 76 76 L 244 244 M 244 76 L 76 244" stroke="#F97316" strokeOpacity="0.22" strokeWidth="14" strokeLinecap="round" fill="none" />
+          <g strokeWidth="3" fill="none">
+            {Array.from({ length: 11 }).map((_, i) => {
+              const x = 80 + i * 16;
+              return <ellipse key={'a' + i} cx={x} cy={x} rx="9" ry="4.5" transform={`rotate(45 ${x} ${x})`} stroke={i % 2 ? '#FDBA74' : '#B45309'} />;
+            })}
+            {Array.from({ length: 11 }).map((_, i) => {
+              const x = 240 - i * 16;
+              const y = 80 + i * 16;
+              return <ellipse key={'b' + i} cx={x} cy={y} rx="9" ry="4.5" transform={`rotate(-45 ${x} ${y})`} stroke={i % 2 ? '#FDBA74' : '#B45309'} />;
+            })}
+          </g>
+        </>
       )}
 
       {/* gauge labels in the open bottom arc */}

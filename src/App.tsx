@@ -6,7 +6,7 @@ import DecreePanel from './components/DecreePanel';
 import Backtest from './components/Backtest';
 import Crypt from './components/Crypt';
 import GrimoireCard from './components/GrimoireCard';
-import Atmosphere, { ForegroundEmbers } from './components/Atmosphere';
+import Atmosphere from './components/Atmosphere';
 import Radar from './components/Radar';
 import RitualDrawer from './components/RitualDrawer';
 import { DecreeModal, TradeModal } from './components/Modals';
@@ -16,7 +16,7 @@ import { runBacktest, type BtPoint, type BtWindow } from './engine/backtest';
 import { DEMO_RESERVE, demoTrades, load, position, save, type Trade } from './engine/portfolio';
 import { DICTS, type Lang } from './i18n';
 import { REGIME_SFX, play, setSfxEnabled, setWind, unlockAudio, type Sfx } from './audio';
-import { useOnChange } from './hooks';
+import { useOnChange, useStableCallback } from './hooks';
 
 const LANG_KEY = 'bmdca.lang';
 const AUDIO_KEY = 'bmdca.audio';
@@ -268,6 +268,10 @@ export default function App() {
     setSeanceDay(seancePoint(id).day);
     setCursorDay(seancePoint(id).day);
   }
+  // Stable identities so the memoized Backtest / Crypt only re-render on real data changes.
+  const onPick = useStableCallback(pickWeek);
+  const onReplay = useStableCallback(toggleReplay);
+  const onResetDemo = useStableCallback(resetDemo);
   function resetDemo() {
     setTrades(demoTrades());
     setReserve(DEMO_RESERVE);
@@ -375,9 +379,9 @@ export default function App() {
             t={t}
             win={btWin}
             setWin={setBtWin}
-            onPick={pickWeek}
+            onPick={onPick}
             replaying={seq === 'replay'}
-            onReplay={toggleReplay}
+            onReplay={onReplay}
             cursorDay={mode === 'SEANCE' ? cursorDay : null}
           />
 
@@ -387,7 +391,7 @@ export default function App() {
             regime={decree.regime}
             trades={trades}
             setTrades={setTrades}
-            onResetDemo={resetDemo}
+            onResetDemo={onResetDemo}
             floor={t.floor}
             reserve={reserve}
           />
@@ -397,7 +401,6 @@ export default function App() {
           </footer>
         </main>
       </div>
-      <ForegroundEmbers />
 
       {seq && (
         <div className="fixed top-16 left-1/2 -translate-x-1/2 z-[60] badge text-xs py-1.5 px-4 bg-obsidian/90 shadow-[0_0_20px_-6px_var(--regime)] fade-up pointer-events-none">

@@ -29,10 +29,6 @@ export default function ChainLock({ leaving, flash = false }: { leaving: boolean
           <stop offset="50%" stopColor="#78716c" />
           <stop offset="100%" stopColor="#292524" />
         </linearGradient>
-        <filter id="chainGlow" x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="0" dy="2" stdDeviation="1.5" floodColor="#000" floodOpacity="0.9" />
-          <feDropShadow dx="0" dy="0" stdDeviation="2.5" floodColor="#F97316" floodOpacity="0.55" />
-        </filter>
         <mask id="chainMaskA">
           <path d={`M -6 -4 L ${W + 6} ${H + 4}`} stroke="#fff" strokeWidth="24" pathLength={100} className="chain-draw" style={{ '--len': 100 } as CSSProperties} />
         </mask>
@@ -45,7 +41,9 @@ export default function ChainLock({ leaving, flash = false }: { leaving: boolean
         { list: a, mask: 'chainMaskA' },
         { list: b, mask: 'chainMaskB' },
       ].map(({ list, mask }) => (
-        <g key={mask} mask={`url(#${mask})`} filter="url(#chainGlow)">
+        <g key={mask} mask={`url(#${mask})`}>
+          {/* zero-filter glow: wide faint ember stroke under the links */}
+          <path d={mask === 'chainMaskA' ? `M -6 -4 L ${W + 6} ${H + 4}` : `M ${W + 6} -4 L -6 ${H + 4}`} stroke="#F97316" strokeOpacity="0.28" strokeWidth="16" strokeLinecap="round" />
           {list.map((l, i) =>
             l.even ? (
               <ellipse key={i} cx={l.x} cy={l.y} rx="9" ry="4.6" transform={`rotate(${l.ang} ${l.x} ${l.y})`} fill="none" stroke="url(#ironA)" strokeWidth="3.4" />
